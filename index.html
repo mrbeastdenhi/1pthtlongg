@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>Game Tỏ Tình</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --bg:#f6f5ff; --card:#fff; --accent:#6a5cff; --muted:#7b7b9a;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial; background:linear-gradient(180deg,var(--bg),#eef0ff); display:flex; align-items:center; justify-content:center; min-height:100vh; padding:20px;}
+    .wrap{width:100%; max-width:420px;}
+    .card{background:var(--card); border-radius:14px; padding:20px; box-shadow:0 10px 30px rgba(20,20,60,0.08);}
+    h1{margin:0 0 6px; font-size:20px; color:#222;}
+    p.lead{margin:0 0 12px; color:var(--muted); font-size:13px;}
+    input[type="text"]{width:100%; padding:10px 12px; border-radius:10px; border:1px solid #e6e6f2; margin-bottom:12px; font-size:14px;}
+    .row{display:flex; gap:8px; flex-wrap:wrap;}
+    button{border:0; padding:10px 12px; border-radius:10px; cursor:pointer; font-weight:600;}
+    .btn-primary{background:var(--accent); color:#fff; box-shadow:0 6px 18px rgba(106,92,255,0.18);}
+    .btn-ghost{background:#f3f3ff; color:var(--accent); border:1px solid #e9e8ff;}
+    .message{min-height:84px; padding:12px; border-radius:10px; background:#fbfbff; margin-top:12px; color:#222;}
+    .small{font-size:13px; color:var(--muted);}
+    .choices{margin-top:12px; display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+    .hidden{display:none;}
+    .score{margin-top:10px; font-size:13px; color:#444;}
+    .footer{margin-top:14px; font-size:12px; color:var(--muted); text-align:center;}
+    .sparkle{color:#ff6b9a; font-weight:700;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="game">
+      <h1>Game Tỏ Tình</h1>
+      <p class="lead">Chọn cách tỏ tình, tích điểm cảm xúc và xem kết quả cuối cùng.</p>
+
+      <input id="targetName" type="text" placeholder="Gõ tên người bạn thích" />
+
+      <div id="stageIntro" class="">
+        <div class="row">
+          <button class="btn-primary" onclick="startGame('straight')">Thẳng thắn</button>
+          <button class="btn-primary" onclick="startGame('romantic')">Lãng mạn</button>
+          <button class="btn-primary" onclick="startGame('funny')">Hài hước</button>
+        </div>
+        <p class="small" style="margin-top:10px;">Mỗi lựa chọn ảnh hưởng đến điểm cảm xúc. Hãy chọn khéo để có kết thúc tốt nhất.</p>
+      </div>
+
+      <div id="scene" class="hidden">
+        <div id="message" class="message"></div>
+
+        <div id="choices" class="choices"></div>
+
+        <div id="score" class="score"></div>
+      </div>
+
+      <div id="end" class="hidden">
+        <div id="endingMessage" class="message"></div>
+        <div style="margin-top:12px;" id="endButtons">
+          <button class="btn-ghost" onclick="resetGame()">Chơi lại</button>
+          <button class="btn-primary" onclick="copyConfession()">Sao chép lời tỏ tình</button>
+        </div>
+      </div>
+
+      <div class="footer">Mẹo: dùng lời thật lòng và tôn trọng cảm xúc người khác.</div>
+    </div>
+  </div>
+
+  <script>
+    const compliments = [
+      "nụ cười của bạn làm tim mình lỡ nhịp",
+      "mình thích cách bạn nhìn thế giới",
+      "bên bạn mình thấy an toàn và vui vẻ",
+      "mỗi lần nghĩ về bạn là mình cười suốt cả ngày",
+      "giọng nói của bạn như giai điệu mình muốn nghe mãi"
+    ];
+
+    let state = {
+      name: "",
+      mode: null,
+      score: 0,
+      confession: ""
+    };
+
+    function rand(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+    function startGame(mode){
+      state.name = document.getElementById('targetName').value.trim() || "cậu";
+      state.mode = mode;
+      state.score = 0;
+      state.confession = "";
+      document.getElementById('stageIntro').classList.add('hidden');
+      document.getElementById('scene').classList.remove('hidden');
+      showSceneIntro();
+    }
+
+    function showSceneIntro(){
+      const msg = document.getElementById('message');
+      const choices = document.getElementById('choices');
+      choices.innerHTML = "";
+      msg.innerHTML = `<strong>Chuẩn bị tỏ tình với ${escapeHtml(state.name)}</strong><br><span class="small">Chọn cách bạn muốn bắt đầu</span>`;
+
+      if(state.mode === 'straight'){
+        addChoice("Nói thẳng: Mình thích bạn", ()=>applyEffect(2, "Bạn nói thẳng, chân thành và rõ ràng."));
+        addChoice("Gửi tin nhắn dài", ()=>applyEffect(1, "Bạn gửi một tin nhắn dài, cảm động."));
+        addChoice("Tặng quà nhỏ", ()=>applyEffect(1, "Bạn tặng một món quà tinh tế."));
+        addChoice("Đùa nhẹ để giảm căng thẳng", ()=>applyEffect(0, "Bạn đùa nhẹ, không quá nghiêm túc."));
+      } else if(state.mode === 'romantic'){
+        addChoice("Viết thư tay", ()=>applyEffect(2, "Bạn viết thư tay, lãng mạn và chân thành."));
+        addChoice("Dẫn đi nơi có kỷ niệm", ()=>applyEffect(2, "Bạn dẫn họ đến nơi có kỷ niệm đẹp."));
+        addChoice("Tỏ tình dưới ánh sao", ()=>applyEffect(3, "Bạn tỏ tình dưới bầu trời sao, rất lãng mạn."));
+        addChoice("Quá cầu kỳ", ()=>applyEffect(-1, "Bạn làm quá, có thể gây áp lực."));
+      } else {
+        addChoice("Nói một câu hài hước", ()=>applyEffect(1, "Bạn khiến họ cười, bầu không khí nhẹ nhàng."));
+        addChoice("Chế một câu tán tỉnh bá đạo", ()=>applyEffect(2, "Bạn tán tỉnh theo kiểu duyên dáng."));
+        addChoice("Làm trò lố", ()=>applyEffect(-1, "Bạn hơi lố, họ có thể ngại."));
+        addChoice("Khen thật lòng", ()=>applyEffect(2, "Bạn khen thật lòng, ấm áp."));
+      }
+
+      updateScore();
+    }
+
+    function addChoice(text, handler){
+      const btn = document.createElement('button');
+      btn.className = 'btn-ghost';
+      btn.textContent = text;
+      btn.onclick = ()=>{ handler(); nextStep(); };
+      document.getElementById('choices').appendChild(btn);
+    }
+
+    function applyEffect(delta, log){
+      state.score += delta;
+      // build confession progressively
+      const comp = rand(compliments);
+      if(state.confession.length < 1){
+        if(state.mode === 'romantic') state.confession = `Trong một thế giới đầy sao, ${state.name}, ${comp}. Mình muốn được ở bên bạn.`;
+        else if(state.mode === 'straight') state.confession = `${state.name}, mình thích bạn và muốn cùng bạn đi tiếp.`;
+        else state.confession = `${state.name}, nếu bạn là wifi thì mình sẽ không bao giờ tắt kết nối. ${comp}.`;
+      } else {
+        state.confession += " " + comp;
+      }
+      // small log (not shown) could be used for analytics
+    }
+
+    function nextStep(){
+      // after each choice, either continue with new mini-scenario or end after 3 choices
+      if(!state._steps) state._steps = 1; else state._steps++;
+      if(state._steps >= 3) return showEnding();
+      // show a short follow-up prompt
+      const msg = document.getElementById('message');
+      msg.innerHTML = `<strong>Tiếp theo</strong><br><span class="small">Chọn phản ứng phù hợp</span>`;
+      const choices = document.getElementById('choices');
+      choices.innerHTML = "";
+      addChoice("Mời họ đi uống nước", ()=>applyEffect(1, ""));
+      addChoice("Gửi lời nhắn ngắn", ()=>applyEffect(0, ""));
+      addChoice("Đợi họ chủ động", ()=>applyEffect(-1, ""));
+      addChoice("Tỏ ra tự tin", ()=>applyEffect(1, ""));
+      updateScore();
+    }
+
+    function updateScore(){
+      const sc = document.getElementById('score');
+      sc.textContent = `Điểm cảm xúc hiện tại: ${state.score}`;
+    }
+
+    function showEnding(){
+      document.getElementById('scene').classList.add('hidden');
+      document.getElementById('end').classList.remove('hidden');
+      const endMsg = document.getElementById('endingMessage');
+      let text = "";
+      // determine ending by score
+      if(state.score >= 5){
+        text = `<strong style="color:green">Kết thúc ngọt ngào</strong><br>${escapeHtml(state.name)} mỉm cười và nói: "Mình cũng thích bạn." <span class="sparkle">♥</span><br><br><em>Lời tỏ tình của bạn:</em><br>${escapeHtml(state.confession)}`;
+      } else if(state.score >= 2){
+        text = `<strong style="color:orange">Cần thời gian</strong><br>${escapeHtml(state.name)} nói: "Mình cần thời gian suy nghĩ." Hãy giữ liên lạc và tôn trọng không gian của họ.<br><br><em>Lời tỏ tình của bạn:</em><br>${escapeHtml(state.confession)}`;
+      } else {
+        text = `<strong style="color:#c00">Từ chối nhẹ nhàng</strong><br>${escapeHtml(state.name)} nói: "Mình rất trân trọng nhưng hiện tại chưa thể đáp lại." Đừng nản lòng, tôn trọng quyết định và giữ phẩm giá.<br><br><em>Lời tỏ tình của bạn:</em><br>${escapeHtml(state.confession)}`;
+      }
+      endMsg.innerHTML = text;
+    }
+
+    function resetGame(){
+      state = { name:"", mode:null, score:0, confession:"" };
+      state._steps = 0;
+      document.getElementById('targetName').value = "";
+      document.getElementById('end').classList.add('hidden');
+      document.getElementById('stageIntro').classList.remove('hidden');
+      document.getElementById('scene').classList.add('hidden');
+    }
+
+    function copyConfession(){
+      const text = state.confession || `Mình thích ${state.name}.`;
+      navigator.clipboard?.writeText(text).then(()=> {
+        alert("Đã sao chép lời tỏ tình vào clipboard.");
+      }, ()=> {
+        prompt("Sao chép thủ công:", text);
+      });
+    }
+
+    // small helper to avoid XSS when inserting user name
+    function escapeHtml(str){
+      return String(str).replace(/[&<>"']/g, function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]; });
+    }
+  </script>
+</body>
+</html>
